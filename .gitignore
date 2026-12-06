@@ -166,3 +166,6 @@ cython_debug/
 
 # full Gentium sources for build_fonts.py; only the subsets in fonts/ are committed
 fonts/src/
+
+# working screenshots from design reviews; not kept in the repo
+design-review/
