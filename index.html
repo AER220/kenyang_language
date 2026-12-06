@@ -2364,12 +2364,28 @@ function newId(){
     .map(b => b.toString(16).padStart(2, "0")).join(""));
 }
 
+/* A send that hangs must still end. A dropped connection on a poor line can leave a
+   fetch waiting for ever with no error, so "Sending…" would never change and nothing
+   would say the word or recording had not gone. After the time limit the request is
+   cut off, which lands in each sender's own catch and its own "nothing was sent"
+   message, with what was typed or recorded kept on the page to send again. 30 s for
+   the small text sends; a recording gets 30 s plus time for its size at 16 KB/s,
+   about 128 kbps, so a slow line that is still moving is not cut off (10 s of audio
+   is ~960 KB, ~90 s). Tested with Supabase hanging, 6 December 2026; untested from
+   Cameroon until a real send is tried there. */
+function sendFetch(url, opts, ms){
+  if (!window.AbortController) return fetch(url, opts);
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), ms || 30000);
+  return fetch(url, {...opts, signal: ctl.signal}).finally(() => clearTimeout(t));
+}
+
 async function sendToSupabase(row){
   if (!SUPA.url || !SUPA.key){
     return {ok:false, why:"nothing is connected yet, so this was not saved"};
   }
   try {
-    const r = await fetch(SUPA.url.replace(/\/$/, "") + "/rest/v1/submissions", {
+    const r = await sendFetch(SUPA.url.replace(/\/$/, "") + "/rest/v1/submissions", {
       method: "POST",
       headers: {
         "apikey": SUPA.key,
@@ -2719,10 +2735,11 @@ async function sendRecording(en, ken){
   const id = hexId(12), base = SUPA.url.replace(/\/$/, "");
   const auth = {"apikey": SUPA.key, "Authorization": "Bearer " + SUPA.key};
   try {
-    const up = await fetch(`${base}/storage/v1/object/recordings-pending/${id}.wav`,
-      {method:"POST", headers:{...auth, "Content-Type":"audio/wav"}, body:REC.take});
+    const up = await sendFetch(`${base}/storage/v1/object/recordings-pending/${id}.wav`,
+      {method:"POST", headers:{...auth, "Content-Type":"audio/wav"}, body:REC.take},
+      30000 + REC.take.size / 16);
     if (!up.ok) return {ok:false, why:"the recording could not be stored (" + up.status + ")"};
-    const r = await fetch(`${base}/rest/v1/recordings`, {
+    const r = await sendFetch(`${base}/rest/v1/recordings`, {
       method:"POST",
       headers:{...auth, "Content-Type":"application/json", "Prefer":"return=minimal"},
       body: JSON.stringify({

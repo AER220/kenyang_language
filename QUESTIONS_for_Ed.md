@@ -719,3 +719,19 @@ A meaning claim about a two-word phrase, which enforce_meanings() does not check
 claims about single words Ed glosses; a whole phrase is QUESTIONS 34's ground). The
 Testing table's "Mandu ɛkɛt bɛ́pay" is "two small houses". Ed to judge whether "Mandu ɛkɛt"
 on its own is "small house". Nothing filed or changed.
+
+## 46. The chat's Teach page after the send time limit (check, do not build)
+
+On 6 December 2026 nepem.org's contributor sends got a time limit (sendFetch() in
+index.html): 30 s for a text send, 30 s plus time for the size for a recording, then the
+existing "Nothing was sent" message with the recording kept. Tested with Supabase held
+silent, failing at once, and answering; **untested from Cameroon until a real send is
+tried there.**
+
+The chat's Teach page (pages/8_Teach.py) sends from Render's server, not the phone, so
+Cameroon never has to reach Supabase for it. To confirm that is still so: that change
+touched index.html only; 8_Teach.py and community.py were not changed, and community.py
+already gives each of its Supabase calls a 20–25 s limit. Still to check, by Ed or on the
+next look: what the Teach page shows a contributor when that server-side call does time
+out, since a hang between Render and Supabase would now end as an error on the page
+rather than a wait.
