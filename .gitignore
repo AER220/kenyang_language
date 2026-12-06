@@ -169,3 +169,6 @@ fonts/src/
 
 # working screenshots from design reviews; not kept in the repo
 design-review/
+
+# copied at startup by static_files.py from say.js, audio/ and fonts/; never edit
+static/

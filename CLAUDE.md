@@ -39,6 +39,16 @@ model's own claims), and the code checks every word against the tiers (the flag)
 When a rule can be enforced in code, enforce it there; an instruction is the fallback,
 never the guarantee.
 
+**Some checks belong in the browser** (6 December 2026). The line under a reply, "Tap any
+underlined word to hear it said", is written by `hear_line()` because the server knows a
+recording exists. It does not know whether the phone got the player: from Cameroon say.js
+never arrived, and the line told people to tap words that were not underlined, which
+reads as the site being broken or the learner doing it wrong. So the line is hidden by
+the chat's CSS, carries the words it names in `data-words`, and say.js (`hearLines()`)
+shows it only when every one of them is underlined in that reply. No player, no manifest,
+a contributor recording whose list did not load, sound turned off: no line. The same rule
+as `drop_tap_claims`, checked where the fact is known.
+
 ---
 
 ## How to tell what is trusted
@@ -263,8 +273,8 @@ Fonts stylesheet in `<head>`, and a stylesheet there holds the whole page back u
 arrives. From Cameroon fonts.googleapis.com did not answer, so nepem.org showed a blank
 white page forever and people said it could not open (27 November 2026). The fonts are now
 in `fonts/`, built by `python build_fonts.py` (regular and bold, subset to Latin, IPA and
-the tone marks; italic is not used). The chat and the Streamlit games page fetch the same
-files from nepem.org. Nothing goes back to Google Fonts, and no new stylesheet or script
+the tone marks; italic is not used). The chat and the Streamlit games page serve the same
+files from Render (below), not from nepem.org. Nothing goes back to Google Fonts, and no new stylesheet or script
 from another host goes in `<head>`. If a new character is ever shown that Gentium lacks
 in the subset, `python build_fonts.py check` names it.
 
@@ -299,6 +309,20 @@ Before Streamlit is ever upgraded, move the loader to `st.iframe`, and check tha
 the frame can still reach the page around it, which is how it adds say.js. If
 `components.v1` is gone, the import at the top of `streamlit_app.py` fails and the
 whole chat stops, not just the audio.
+
+**The chat's say.js, recordings and Gentium come from Render, not nepem.org** (6 December
+2026). GitHub Pages cannot be reached from Cameroon; Render can
+(`docs/REACHABILITY_CAMEROON.md`). `server.enableStaticServing` in `.streamlit/config.toml`
+serves `static/` at `/app/static/`, and `static_files.mirror()` fills it at the top of
+`streamlit_app.py` and both Games files, once per process, by copying `say.js`, `audio/`
+and the two woff2 files. **One source per file**: those files stay where they are, the
+nepem.org workflow publishes the same ones, and `static/` is in `.gitignore`, so the two
+copies are always the same commit. Never edit or commit `static/`. It is a copy, not a link,
+because Streamlit refuses a path that resolves outside `static/`. A failed copy is logged
+("Nepem static: COPY FAILED") and leaves the chat answering, with no sound, the phone's own
+serif, and no tap line (tested by breaking it, 6 December 2026). A new file the chat's
+browser needs goes in `FILES` or `DIRS` in `static_files.py`. The contributors' recordings
+still come from Supabase, which has not been tested from Cameroon.
 
 ---
 

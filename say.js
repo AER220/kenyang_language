@@ -117,7 +117,7 @@
     queued = false;
     clear();
     laterTip();
-    if (!manifest || !on) return;
+    if (!manifest || !on) { hearLines(); return; }
     const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
       acceptNode: n => !n.nodeValue.trim() || n.parentElement.closest(SKIP)
           || (SCOPE && !n.parentElement.closest(SCOPE))
@@ -133,6 +133,30 @@
     if (canHighlight && hits.length)
       CSS.highlights.set("nepem-say", new Highlight(...hits.map(h => h.range)));
     else draw();
+    hearLines();
+  };
+
+  /* THE CHAT'S "Tap ... to hear it" LINE. The server writes it because it knows a
+     recording exists; only this page knows whether the player and the recordings
+     arrived. So the line is hidden by the chat's CSS, and shown (class "heard") only
+     when every word it names (data-words) is underlined in that same reply, outside
+     the line itself. Sound off, a manifest that never came, or this file never
+     loading at all: the line stays hidden, and nobody is told to tap what cannot be
+     tapped. Only the class changes, which the observer does not watch. */
+  const hearLines = () => {
+    for (const el of document.querySelectorAll(".hear[data-words]")) {
+      let ok = false;
+      if (manifest && on) {
+        const box = el.parentElement;
+        const keys = new Set(hits
+          .filter(h => box.contains(h.range.startContainer) && !el.contains(h.range.startContainer))
+          .map(h => h.key));
+        let want = [];
+        try { want = JSON.parse(el.dataset.words); } catch (e) {}
+        ok = want.length > 0 && want.every(w => { const k = lookup(w); return k && keys.has(k); });
+      }
+      el.classList.toggle("heard", ok);
+    }
   };
   const later = () => { if (!queued) { queued = true; requestAnimationFrame(scan); } };
 

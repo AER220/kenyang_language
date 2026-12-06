@@ -41,8 +41,13 @@ from openai import OpenAI
 # retrieval code has no content words to search on — but the model knows what the
 # sentence is about and can say so. Retrieval stops being a guess.
 import tools
+import static_files
 from textnorm import clean
 from settings import secret
+
+# say.js, the recordings and Gentium into static/, before anything asks for them. Once per
+# process; a failure is logged and the chat carries on without sound (static_files.py).
+static_files.mirror()
 
 # =============================================================================
 # 1. CONFIG
@@ -2617,11 +2622,12 @@ def lesson_note(messages, found=None, always_on=""):
 
 st.markdown("""
 <style>
-/* Gentium from nepem.org, never Google: no third-party host can hold a page back */
+/* Gentium from Render itself (static_files.py), never Google and never nepem.org, which
+   cannot be reached from Cameroon: no other host can hold the page back */
 @font-face{font-family:"Gentium Book Plus";font-style:normal;font-weight:400;font-display:swap;
-  src:url("https://nepem.org/fonts/gentium-book-plus-400.woff2") format("woff2")}
+  src:url("/app/static/fonts/gentium-book-plus-400.woff2") format("woff2")}
 @font-face{font-family:"Gentium Book Plus";font-style:normal;font-weight:700;font-display:swap;
-  src:url("https://nepem.org/fonts/gentium-book-plus-700.woff2") format("woff2")}
+  src:url("/app/static/fonts/gentium-book-plus-700.woff2") format("woff2")}
 
 /* I hide Streamlit's chrome, but NOT the status widget. That little "Running" marker is
    the only sign the app is alive while the knowledge loads, and hiding it turned a slow
@@ -2682,8 +2688,11 @@ html{color-scheme: light;}
 .bubble.bot{background:#FFFFFF;color:var(--ink);border:1px solid var(--edge);
   border-radius:16px 16px 16px 4px;}
 .bubble.me{background:var(--forest);color:#F1FBF6;border-radius:16px 16px 4px 16px;}
-/* the line the code adds when a reply has recorded words in it */
-.bubble .hear{display:block;margin-top:8px;font-size:.92em;color:var(--leaf);}
+/* the line the code adds when a reply has recorded words in it. Hidden until say.js has
+   underlined every word it names (it adds .heard): the server knows a recording exists,
+   only the browser knows whether the player arrived */
+.bubble .hear{display:none;margin-top:8px;font-size:.92em;color:var(--leaf);}
+.bubble .hear.heard{display:block;}
 .bubble .li{display:block;padding-left:15px;text-indent:-15px;margin:3px 0;}
 .bubble .li:before{content:"•";color:var(--leaf);padding-right:8px;}
 .bubble.me .li:before{color:#8FD4B4;}
@@ -2862,13 +2871,16 @@ def to_html(text):
     return "".join(pieces).removesuffix("<br>")
 
 
-def bubble(role, text, streaming=False, hear=""):
+def bubble(role, text, streaming=False, hear="", hear_words=()):
     """One chat row, built as a single HTML line so Streamlit can't read it as a code block.
     `hear` is the line saying which words can be heard, written by hear_line(), not by
-    the model; it sits inside the bubble, so its words are tappable too."""
+    the model; it sits inside the bubble, so its words are tappable too. `hear_words` are
+    the words it names: say.js shows the line only when every one is underlined in this
+    bubble, so it is never shown on a phone the player or a recording did not reach."""
     body = to_html(text) + ('<span class="caret"></span>' if streaming else "")
-    if hear:
-        body += f'<span class="hear">{html.escape(hear)}</span>'
+    if hear and hear_words:
+        words = html.escape(json.dumps(list(hear_words), ensure_ascii=False), quote=True)
+        body += f'<span class="hear" data-words="{words}">{html.escape(hear)}</span>'
     if role == "user":
         return (f'<div class="row me"><div class="bubble me">{body}</div>'
                 f'<div class="ava ava-me">{AVA_YOU}</div></div>')
@@ -2885,17 +2897,20 @@ THINKING = (f'<div class="row bot"><div class="ava ava-bot">{AVA_LEAF}</div>'
 # =============================================================================
 
 # --- tap to hear --------------------------------------------------------------
-# The player is say.js on nepem.org, the same file the main page runs, with the audio
-# beside it. Streamlit won't run a script in st.markdown, so this empty frame (same
-# origin as the page) adds say.js to the page itself, once. It marks words in my
-# replies only. If nepem.org or the manifest can't be reached, nothing switches on.
+# The player is say.js, the same file nepem.org runs, served from Render itself with the
+# audio beside it (static_files.py copies them into static/ from the one source). Not
+# from nepem.org: GitHub Pages cannot be reached from Cameroon (6 December 2026), and
+# the chat there had no voice. Streamlit won't run a script in st.markdown, so this empty
+# frame (same origin as the page) adds say.js to the page itself, once. It marks words in
+# my replies only. If the copy failed or the manifest can't be reached, nothing switches
+# on, and the tap line stays hidden (say.js shows it only over underlined words).
 components.html("""<script>
 const doc = window.parent.document;
 if (!doc.getElementById("nepem-say")) {
   const s = doc.createElement("script");
   s.id = "nepem-say";
-  s.src = "https://nepem.org/say.js";
-  s.dataset.base = "https://nepem.org/audio/";
+  s.src = "/app/static/say.js";
+  s.dataset.base = "/app/static/audio/";
   s.dataset.scope = ".bubble.bot";
   doc.head.appendChild(s);
 }
@@ -3119,7 +3134,8 @@ for i, m in enumerate(st.session_state.messages):
     if i == horizon and horizon > 0:
         st.markdown('<div class="memmark">Nɛpɛ́m remembers from here on</div>',
                     unsafe_allow_html=True)
-    st.markdown(bubble(m["role"], m["content"], hear=m.get("hear", "")),
+    st.markdown(bubble(m["role"], m["content"], hear=m.get("hear", ""),
+                       hear_words=m.get("hear_words", ())),
                 unsafe_allow_html=True)
 
 # --- starters ----------------------------------------------------------------
@@ -3287,10 +3303,12 @@ if st.session_state.pending:
                 # it. The model is told never to; it once claimed a recording that did not
                 # exist. The line is kept beside the reply, not in it, so it is never sent
                 # back to the model as something to imitate.
-                hear = hear_line(recorded_in(reply, recorded_keys()))
-                slot.markdown(bubble("assistant", reply, hear=hear), unsafe_allow_html=True)
+                hear_words = recorded_in(reply, recorded_keys())
+                hear = hear_line(hear_words)
+                slot.markdown(bubble("assistant", reply, hear=hear, hear_words=hear_words),
+                              unsafe_allow_html=True)
                 st.session_state.messages.append({"role": "assistant", "content": reply,
-                                                  "hear": hear})
+                                                  "hear": hear, "hear_words": hear_words})
                 # Check every Kenyang word against what a speaker has confirmed, and say
                 # where any unconfirmed one came from. Code, not an instruction: the model
                 # is also told to say when a form is unconfirmed, and once did not.

@@ -24,6 +24,10 @@ import os
 import random
 
 import streamlit as st
+import static_files
+
+# Gentium into static/ in case this page is the first one a fresh process serves.
+static_files.mirror()
 
 # Resolve against the project root, so this works whether it is run directly
 # (streamlit run games.py) or as a page inside pages/.
@@ -43,11 +47,12 @@ st.set_page_config(page_title="Nɛpɛ́m Games — Kenyang for children",
 # =============================================================================
 st.markdown("""
 <style>
-/* Gentium from nepem.org, never Google. Inter is gone: the phone's own face instead */
+/* Gentium from Render itself (static_files.py), never Google and never nepem.org, which
+   Cameroon cannot reach. Inter is gone: the phone's own face instead */
 @font-face{font-family:"Gentium Book Plus";font-style:normal;font-weight:400;font-display:swap;
-  src:url("https://nepem.org/fonts/gentium-book-plus-400.woff2") format("woff2")}
+  src:url("/app/static/fonts/gentium-book-plus-400.woff2") format("woff2")}
 @font-face{font-family:"Gentium Book Plus";font-style:normal;font-weight:700;font-display:swap;
-  src:url("https://nepem.org/fonts/gentium-book-plus-700.woff2") format("woff2")}
+  src:url("/app/static/fonts/gentium-book-plus-700.woff2") format("woff2")}
 
 #MainMenu, footer, [data-testid="stToolbar"], [data-testid="stDecoration"],
 .stDeployButton, [data-testid="stAppDeployButton"]{display:none !important;}

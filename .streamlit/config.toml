@@ -11,6 +11,10 @@ textColor = "#243029"
 # keeps the conversation only 2 minutes after that, then starts a fresh one on
 # return, silently. Half an hour, which is what the note under the hero says.
 disconnectedSessionTTL = 1800
+# Serve static/ at /app/static/: say.js, the recordings and Gentium, from Render itself.
+# GitHub Pages (nepem.org) cannot be reached from Cameroon; Render can. static/ is a copy
+# made at startup by static_files.py, never edited or committed.
+enableStaticServing = true
 
 [client]
 # No automatic page list in the sidebar. The pages still load by URL: /Teach,
