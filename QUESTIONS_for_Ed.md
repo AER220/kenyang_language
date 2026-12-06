@@ -700,3 +700,22 @@ both "thank" and "to greet". The bubble is held until Ed says (26 November 2026)
 
 Ed recorded "Oki ah", thank you, you have done it. The poster writes Oki'ah. Same phrase
 written two ways, or two? The Thanks bubble is held until Ed says (26 November 2026).
+
+## 44. A JavaScript error on nepem.org, in show() (not a Kenyang question)
+
+Found 6 December 2026 while testing the say.js change. Loading index.html throws
+"Cannot read properties of undefined (reading '0')" from a function called show() in
+index.html itself. It happens with the old say.js too, so it is on the live site and not
+from that change. Seen only locally so far (a local copy, served without the publish
+workflow's built files, which may be the cause). Worth a proper look: an error on the page
+could break something for the people who CAN reach nepem.org. Ed asked for it to be
+logged, not fixed yet.
+
+## 45. "Mandu ɛkɛt", glossed "small house"
+
+In a local test reply on 6 December 2026, asked "what is the word for house", the chat
+said: You can use it in a sentence like this: "Mandu ɛkɛt" which means "small house."
+A meaning claim about a two-word phrase, which enforce_meanings() does not check (it reads
+claims about single words Ed glosses; a whole phrase is QUESTIONS 34's ground). The
+Testing table's "Mandu ɛkɛt bɛ́pay" is "two small houses". Ed to judge whether "Mandu ɛkɛt"
+on its own is "small house". Nothing filed or changed.
