@@ -5,6 +5,31 @@ workflow, say.js, or where the audio is served from.
 
 ---
 
+## Resolution (6 December 2026, the same day)
+
+**The site was not moved.** nepem.org was already registered through Cloudflare, but
+all nine of its DNS records were set to "DNS only" (the grey cloud), so the name
+resolved straight to GitHub's IP addresses, the ones Cameroon cannot reach. Ed switched
+all nine to "Proxied" (the orange cloud), with SSL/TLS set to Full. Visitors now reach
+Cloudflare's addresses, and Cloudflare fetches the pages from GitHub Pages behind the
+scenes. No code, no workflow change, no nameserver change: the repo, the publish
+workflow and the custom domain are exactly as they were.
+
+nepem.org serves through Cloudflare (responses carry `server: cloudflare`), confirmed
+from the US. **It is not yet confirmed from Cameroon**, and by the rule at the foot of
+this file it is not known to work there until someone on a Cameroonian phone has opened it.
+
+The Render fix stays (`3b37751`): the chat now serves say.js, the recordings and Gentium
+from Render itself, so it does not depend on nepem.org at all. It is redundancy, if
+GitHub or the proxy ever has trouble.
+
+**Two Cloudflare accounts.** The real one, which holds the nepem.org zone that is now
+proxied, is under Ed's Gmail account. A second account was created by mistake during
+diagnosis, by signing in with GitHub; it holds an inert duplicate zone for nepem.org that
+nothing points at. Changes go in the Gmail account. The duplicate can be deleted.
+
+---
+
 ## What was tested
 
 A real person in Cameroon, on an iPhone in Safari, on a network where other
@@ -52,19 +77,21 @@ The chat looks fine, the words appear, and nothing plays.
 This is the most urgent part of the problem. The site can wait a few days; a
 Kenyang tutor with no Kenyang voice cannot.
 
-## Where things are served from today
+## Where things are served from (as at the resolution)
 
 | what | host | reachable from Cameroon |
 |---|---|---|
-| nepem.org: the page, say.js, audio, scene pictures, fonts | GitHub Pages | **no** |
-| nepem.onrender.com: the Streamlit chat | Render | yes |
-| the recordings' live manifest, contributors | Supabase | untested |
+| nepem.org: the page, say.js, audio, scene pictures, fonts | GitHub Pages, behind Cloudflare's proxy | untested since the switch |
+| nepem.onrender.com: the chat, and its say.js, audio and fonts | Render | yes (the chat); its own audio untested |
+| contributors' submissions and recordings; the speakers' manifest | Supabase (behind Cloudflare) | untested |
 | the analytics beacon | Cloudflare | untested |
 
-Supabase and Cloudflare have not been tested from Cameroon. Worth checking
-before assuming either works.
+Before the switch, these were GitHub Pages direct (blocked) and Render (working). Today
+nepem.org, Supabase and the beacon all answer from Cloudflare's network, so if one works
+from Cameroon the others probably do too. Probably is not known: each has to be opened
+there.
 
-## Options, none chosen yet
+## Options considered before the resolution (not needed now)
 
 - **Cloudflare in front of nepem.org**, proxying GitHub Pages, so visitors reach
   Cloudflare's IPs rather than GitHub's. Keeps the repo, the workflow and the

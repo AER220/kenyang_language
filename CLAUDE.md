@@ -268,6 +268,21 @@ failed to connect.
 
 **`CNAME` contains `nepem.org`.** Deleting it breaks the custom domain.
 
+**Nothing about reach is known until someone on a Cameroonian phone has tried it.** Not
+page weight, not uptime checks, not how it behaves in the US. On 6 December 2026 GitHub
+Pages turned out to be unreachable from Cameroon, even a 9 KB file, while Render worked;
+the two fixes before that (self-hosted fonts, a 3.4 MB first load cut to 286 KB) were
+measured, real, and could never have helped, because nothing was arriving
+(`docs/REACHABILITY_CAMEROON.md`). So every hosting or DNS change, and anything that
+adds a new third-party host (a script, a font, an API, a bucket), is retested there before
+it is believed. Until then it is "untested from Cameroon", and is said so.
+
+**nepem.org is proxied through Cloudflare** (6 December 2026): its nine DNS records are
+"Proxied" (orange cloud), SSL/TLS on Full, so visitors reach Cloudflare and Cloudflare
+fetches from GitHub Pages. Do not set them back to "DNS only" (grey): that sends Cameroon
+straight to GitHub's addresses, which it cannot reach. The account that holds the zone is
+Ed's Gmail one; a second account, made by a GitHub sign-in, holds an inert duplicate zone.
+
 **No page loads anything from another host before it can paint.** Gentium was a Google
 Fonts stylesheet in `<head>`, and a stylesheet there holds the whole page back until it
 arrives. From Cameroon fonts.googleapis.com did not answer, so nepem.org showed a blank
